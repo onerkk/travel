@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>台灣旅遊通 | Discover Taiwan</title>
+<meta name="description" content="全台景點美食住宿推薦，智慧行程規劃">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Noto Sans TC',sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#0a0c10;color:#fff;overflow-x:hidden}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.06);border-radius:2px}
+.fi{animation:fi .35s ease-out}@keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.ci{animation:ci .4s ease-out both}@keyframes ci{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.si{animation:si .25s ease-out}@keyframes si{from{transform:translateX(100%)}to{transform:translateX(0)}}
+.btn{cursor:pointer;border:none;outline:none;transition:all .2s}
+.btn:active{transform:scale(.96)}
+img.place-img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;transition:opacity .5s}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useCallback}=React;
+
+/* ═══ ICONS (inline SVG) ═══ */
+const Icon=({d,size=16,color="currentColor",fill="none",cls=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={cls}><path d={d}/></svg>;
+const Icons={
+  pin:"M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z M12 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  search:"M11 17.25a6.25 6.25 0 1 1 0-12.5 6.25 6.25 0 0 1 0 12.5z M16 16l4.5 4.5",
+  plus:"M12 5v14 M5 12h14",
+  check:"M20 6L9 17l-5-5",
+  trash:"M3 6h18 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2 M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6",
+  star:"M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+  menu:"M3 12h18 M3 6h18 M3 18h18",
+  x:"M18 6L6 18 M6 6l12 12",
+  chevDown:"M6 9l6 6 6-6",
+  chevUp:"M18 15l-6-6-6 6",
+  calendar:"M16 2v4 M8 2v4 M3 10h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
+  map:"M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z",
+  zap:"M13 2L3 14h9l-1 8 10-12h-9l1-8z",
+  clock:"M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z M12 6v6l4 2",
+  dollar:"M12 2v20 M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6",
+  bulb:"M9 18h6 M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z",
+  arrow:"M5 12h14 M12 5l7 7-7 7",
+  rotate:"M1 4v6h6 M23 20v-6h-6 M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15",
+  car:"M5 17h14 M7 17V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v10 M5 17a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v0a2 2 0 0 0-2-2",
+  landmark:"M3 22h18 M6 18v-4 M10 18v-4 M14 18v-4 M18 18v-4 M12 2l10 8H2z",
+  utensils:"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2 M7 2v20 M21 15V2l-4 6 4 6 M21 15v7",
+  hotel:"M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8 M2 20h20 M6 12V8 M2 8h4",
+};
+const I=({name,size=16,color,fill,cls})=><Icon d={Icons[name]||""} size={size} color={color} fill={fill} cls={cls}/>;
+
+/* ═══ TRANSPORT MODES ═══ */
+const TRANSPORT=[
+  {id:"car",name:"自駕",emoji:"🚗",speed:60,note:"最自由，山區必備"},
+  {id:"scooter",name:"機車",emoji:"🛵",speed:45,note:"市區靈活，找車位方便"},
+  {id:"bike",name:"腳踏車",emoji:"🚲",speed:15,note:"環湖環島最佳體驗"},
+  {id:"walk",name:"徒步",emoji:"🚶",speed:4,note:"老街巷弄深度體驗"},
+  {id:"bus",name:"公車/客運",emoji:"🚌",speed:35,note:"長途經濟實惠"},
+  {id:"train",name:"火車/高鐵",emoji:"🚄",speed:150,note:"跨縣市首選"},
+];
+
+/* ═══ DATABASE ═══ */
+const DB={
+"台北":{attraction:[{n:"台北101",d:"曾經的世界最高樓，觀景台俯瞰台北盆地",a:"信義區信義路五段7號",r:4.6,t:["地標","觀景台"],tip:"傍晚上去同時看日景和夜景",p:"觀景台600元",h:"11:00-21:00",w:"台北101"},{n:"故宮博物院",d:"收藏近70萬件中華文物，翠玉白菜必看",a:"士林區至善路二段221號",r:4.7,t:["博物館","國寶"],tip:"週五六延長到21:00人少",p:"350元",h:"09:00-17:00",w:"國立故宮博物院"},{n:"象山步道",d:"市區最近登山步道，山頂拍101夜景超美",a:"信義區信義路五段150巷",r:4.5,t:["步道","夜景"],tip:"下午四點半上山看日落",p:"免費",h:"全天",w:"象山_(信義區)"},{n:"大稻埕碼頭",d:"百年老街區旁的河畔，看夕陽騎自行車",a:"大同區民生西路底",r:4.4,t:["夕陽","文青"],tip:"週末有市集和街頭藝人",p:"免費",h:"全天",w:"大稻埕"},{n:"北投溫泉博物館",d:"日治時期浴場改建，旁有免費泡腳池",a:"北投區中山路2號",r:4.3,t:["溫泉","古蹟"],tip:"地熱谷也值得一看",p:"免費",h:"09:00-17:00",w:"北投溫泉博物館"}],food:[{n:"鼎泰豐",d:"世界十大餐廳，小籠包薄皮18摺成經典",a:"信義區信義路二段194號",r:4.7,t:["小籠包","米其林"],tip:"平日下午2-4點人最少",p:"人均400-600",h:"10:00-21:00",w:"鼎泰豐"},{n:"饒河街夜市",d:"台北代表性夜市，胡椒餅必吃",a:"松山區饒河街",r:4.4,t:["夜市","小吃"],tip:"福州世祖胡椒餅必排",p:"人均150-300",h:"17:00-00:00",w:"饒河街觀光夜市"},{n:"阜杭豆漿",d:"60年老店厚燒餅夾蛋，台北早餐之王",a:"中正區忠孝東路一段108號2F",r:4.5,t:["早餐","排隊"],tip:"6:30前到免排隊",p:"人均80-120",h:"05:30-12:00",w:"阜杭豆漿"},{n:"永康牛肉麵",d:"紅燒半筋半肉麵招牌，湯頭濃郁",a:"大安區金山南路二段31巷17號",r:4.5,t:["牛肉麵","必吃"],tip:"粉蒸排骨超推",p:"人均200-350",h:"11:00-21:00",w:"永康街"}],hotel:[{n:"台北W飯店",d:"信義區潮牌飯店，頂樓看101",a:"忠孝東路五段10號",r:4.5,t:["五星","夜景"],tip:"Happy Hour有優惠",p:"7000-15000/晚",h:"15:00入住",w:"W酒店"},{n:"北投老爺酒店",d:"溫泉區頂級湯屋，獨立溫泉池",a:"北投區中和街2號",r:4.6,t:["溫泉","高級"],tip:"平日價差大可撿便宜",p:"8000-20000/晚",h:"15:00入住",w:"老爺酒店集團"}]},
+"台南":{attraction:[{n:"赤崁樓",d:"荷蘭時期古堡，台南最具代表性古蹟",a:"中西區民族路二段212號",r:4.4,t:["古蹟","歷史"],tip:"晚上有燈光造景很美",p:"70元",h:"08:30-21:30",w:"赤崁樓"},{n:"安平古堡",d:"台灣第一座城堡，荷蘭人熱蘭遮城遺址",a:"安平區國勝路82號",r:4.3,t:["古蹟","安平"],tip:"和安平老街一起逛半天",p:"70元",h:"08:30-17:30",w:"安平古堡"},{n:"四草綠色隧道",d:"台版亞馬遜河，搭竹筏穿越紅樹林",a:"安南區大眾路360號",r:4.7,t:["自然","秘境"],tip:"早上光線最美，防曬防蚊",p:"船票200元",h:"08:00-16:00",w:"四草綠色隧道"},{n:"十鼓仁糖文創園區",d:"老糖廠改建，亞洲最高煙囪溜滑梯",a:"仁德區文華路二段326號",r:4.6,t:["文創","夜景"],tip:"夜間超美，網路購票優惠",p:"400元",h:"09:00-20:00",w:"十鼓仁糖文化創意園區"},{n:"奇美博物館",d:"歐式宮殿收藏西洋藝術，草坪超大",a:"仁德區文華路二段66號",r:4.7,t:["博物館","歐風"],tip:"戶外免費拍照",p:"400元",h:"09:30-17:30",w:"奇美博物館"}],food:[{n:"度小月擔仔麵",d:"百年老店擔仔麵，肉燥香氣四溢",a:"中西區中正路16號",r:4.3,t:["百年","經典"],tip:"一碗很小配其他小吃",p:"人均100-200",h:"11:00-21:00",w:"度小月擔仔麵"},{n:"阿堂鹹粥",d:"虱目魚鹹粥配油條台南經典早餐",a:"中西區西門路一段728號",r:4.5,t:["早餐","在地"],tip:"6:30開賣賣完沒了",p:"人均60-120",h:"05:30-13:00",w:"台南小吃"},{n:"文章牛肉湯",d:"現宰溫體牛肉湯清甜鮮美上癮",a:"安平區安平路590號",r:4.6,t:["牛肉湯","必吃"],tip:"凌晨4:30開賣排隊值得",p:"130元起",h:"04:30-13:00",w:"臺南牛肉湯"},{n:"國華街美食",d:"一條街吃遍台南：春捲小卷米粉",a:"中西區國華街三段",r:4.5,t:["美食街","小吃"],tip:"平日去不用排太久",p:"人均100-200",h:"各店不同",w:"國華街"}],hotel:[{n:"台南晶英酒店",d:"空中泳池和無邊際水池",a:"中西區和意路1號",r:4.7,t:["五星","泳池"],tip:"住客免費水晶廊早餐",p:"5000-12000/晚",h:"15:00入住",w:"晶華國際酒店集團"},{n:"友愛街旅館",d:"老屋文青旅店國華街旁",a:"中西區友愛街115巷5號",r:4.3,t:["文青","平價"],tip:"出門就是國華街",p:"1200-2500/晚",h:"15:00入住",w:"友愛街"}]},
+"高雄":{attraction:[{n:"駁二藝術特區",d:"舊港區倉庫群改造藝文基地",a:"鹽埕區大勇路1號",r:4.5,t:["藝術","拍照"],tip:"搭輕軌最方便",p:"戶外免費",h:"10:00-18:00",w:"駁二藝術特區"},{n:"旗津海岸公園",d:"搭渡輪到旗津海鮮沙灘燈塔",a:"旗津區旗津三路990號",r:4.4,t:["海灘","渡輪"],tip:"黃昏搭渡輪看夕陽",p:"渡輪40元",h:"全天",w:"旗津區"},{n:"蓮池潭龍虎塔",d:"高雄經典地標龍口進虎口出",a:"左營區蓮潭路36號",r:4.3,t:["地標","免費"],tip:"傍晚拍倒影最美",p:"免費",h:"08:00-17:00",w:"蓮池潭"}],food:[{n:"瑞豐夜市",d:"在地人最愛攤位超多",a:"左營區裕誠路",r:4.3,t:["夜市","在地"],tip:"週二四六日才營業",p:"人均100-250",h:"18:00-01:00",w:"瑞豐夜市"},{n:"丹丹漢堡",d:"南部限定漢堡配麵線羹",a:"多家分店",r:4.2,t:["早餐","限定"],tip:"5號餐經典",p:"人均60-120",h:"06:00-14:00",w:"丹丹漢堡"}],hotel:[{n:"高雄洲際酒店",d:"亞灣區海景看85大樓",a:"前鎮區成功二路39號",r:4.6,t:["五星","海景"],tip:"行政Lounge值得",p:"5000-12000/晚",h:"15:00入住",w:"高雄洲際酒店"}]},
+"花蓮":{attraction:[{n:"太魯閣國家公園",d:"大理石峽谷台灣最壯觀自然奇景",a:"秀林鄉富世291號",r:4.8,t:["峽谷","必去"],tip:"砂卡礑和燕子口精華",p:"免費",h:"全天",w:"太魯閣國家公園"},{n:"七星潭",d:"月牙形礫石海灣聽海浪看日出",a:"新城鄉海岸路",r:4.6,t:["海灘","日出"],tip:"不要下水浪大",p:"免費",h:"全天",w:"七星潭"},{n:"清水斷崖",d:"蘇花公路絕美斷崖太平洋漸層",a:"秀林鄉蘇花公路",r:4.7,t:["絕景","斷崖"],tip:"崇德觀景台最好拍",p:"免費",h:"全天",w:"清水斷崖"},{n:"雲山水",d:"翡翠綠湖泊倒映落羽松",a:"壽豐鄉",r:4.4,t:["秘境","湖泊"],tip:"12-1月落羽松變紅",p:"免費",h:"全天",w:"雲山水"}],food:[{n:"炸蛋蔥油餅",d:"半熟蛋在蔥油餅爆漿花蓮第一",a:"花蓮市復興街102號",r:4.5,t:["排隊","必吃"],tip:"加辣更對味",p:"35-50元",h:"13:00-賣完",w:"蔥油餅"},{n:"東大門夜市",d:"花蓮最大原住民料理創意小吃",a:"花蓮市重慶路",r:4.3,t:["夜市","原住民"],tip:"石板烤肉必吃",p:"人均150-300",h:"17:00-23:30",w:"東大門夜市"}],hotel:[{n:"太魯閣晶英酒店",d:"峽谷裡五星頂樓泳池群山環繞",a:"秀林鄉天祥路18號",r:4.7,t:["峽谷","五星"],tip:"免費峽谷導覽",p:"8000-18000/晚",h:"15:00入住",w:"太魯閣晶英酒店"}]},
+"台中":{attraction:[{n:"國家歌劇院",d:"伊東豊雄設計世界級建築",a:"西屯區惠來路二段101號",r:4.6,t:["建築","藝文"],tip:"頂樓空中花園免費",p:"免費",h:"11:30-21:00",w:"臺中國家歌劇院"},{n:"高美濕地",d:"夕陽天空之鏡台灣最美日落",a:"清水區美堤街",r:4.7,t:["夕陽","濕地"],tip:"查好潮汐退潮才能走",p:"免費",h:"日落前",w:"高美濕地"},{n:"宮原眼科",d:"日治眼科改建冰淇淋名店",a:"中區中山路20號",r:4.4,t:["冰淇淋","建築"],tip:"二樓要預約",p:"冰90元起",h:"10:00-21:00",w:"宮原眼科"}],food:[{n:"逢甲夜市",d:"全台最大創意小吃發源地",a:"西屯區文華路",r:4.2,t:["夜市","創新"],tip:"平日不擠",p:"人均100-250",h:"17:00-01:00",w:"逢甲夜市"},{n:"春水堂",d:"珍珠奶茶發源地1983年誕生",a:"西區四維街30號",r:4.5,t:["珍奶","發源地"],tip:"功夫麵配珍奶經典",p:"人均150-300",h:"09:00-22:00",w:"春水堂"}],hotel:[{n:"台中大毅老爺行旅",d:"歌劇院旁設計旅店",a:"西屯區河南路三段55號",r:4.4,t:["設計","文青"],tip:"步行5分到歌劇院",p:"3000-6000/晚",h:"15:00入住",w:"老爺酒店集團"}]},
+"新北":{attraction:[{n:"九份老街",d:"山城紅燈籠千與千尋既視感",a:"瑞芳區基山街",r:4.4,t:["老街","山城"],tip:"平日傍晚最有氣氛",p:"免費",h:"10:00-20:00",w:"九份"},{n:"十分瀑布",d:"台灣最大簾幕瀑布小尼加拉",a:"平溪區",r:4.5,t:["瀑布","自然"],tip:"搭火車走15分鐘到",p:"免費",h:"09:00-17:00",w:"十分瀑布"},{n:"淡水老街",d:"河畔老街阿給鐵蛋看夕陽",a:"淡水區中正路",r:4.3,t:["老街","夕陽"],tip:"搭渡船到八里也棒",p:"免費",h:"全天",w:"淡水老街"},{n:"野柳地質公園",d:"女王頭奇岩怪石鬼斧神工",a:"萬里區",r:4.5,t:["地質","奇岩"],tip:"女王頭脖子越來越細",p:"80元",h:"08:00-17:00",w:"野柳地質公園"}],food:[{n:"九份芋圓",d:"邊吃邊看山海景",a:"瑞芳區",r:4.3,t:["芋圓","景觀"],tip:"熱的比冷的好吃",p:"50-80元",h:"09:00-20:00",w:"芋圓"}],hotel:[{n:"淡水福容飯店",d:"漁人碼頭愛之船看夕陽",a:"淡水區觀海路83號",r:4.3,t:["夕陽","親子"],tip:"無邊際泳池看夕陽",p:"4000-8000/晚",h:"15:00入住",w:"淡水漁人碼頭"}]},
+"南投":{attraction:[{n:"日月潭",d:"台灣最美淡水湖環湖自行車道世界級",a:"魚池鄉",r:4.7,t:["湖泊","自行車"],tip:"向山遊客中心無邊際水池必拍",p:"纜車300元",h:"全天",w:"日月潭"},{n:"清境農場",d:"海拔1700m高山牧場羊群漫步",a:"仁愛鄉",r:4.5,t:["牧場","高山"],tip:"天空步道走雲端",p:"200元",h:"08:00-17:00",w:"清境農場"}],food:[{n:"日月潭紅茶",d:"台灣最頂級紅茶紅玉18號",a:"魚池鄉各茶行",r:4.5,t:["紅茶","品茗"],tip:"日月老茶廠免費品茶",p:"300-800/包",h:"各店不同",w:"日月潭紅茶"}],hotel:[{n:"涵碧樓",d:"日月潭畔頂級無邊際泳池映湖光",a:"魚池鄉水社村",r:4.8,t:["頂級","湖景"],tip:"東方餐廳湖景座位預訂",p:"15000-40000/晚",h:"15:00入住",w:"涵碧樓"}]},
+"屏東":{attraction:[{n:"墾丁國家公園",d:"台灣最南端白沙灘碧海藍天",a:"恆春鎮",r:4.5,t:["海灘","衝浪"],tip:"南灣游泳白沙灣拍照",p:"免費",h:"全天",w:"墾丁國家公園"},{n:"海生館",d:"全台最大水族館夜宿超夯",a:"車城鄉",r:4.6,t:["水族館","親子"],tip:"夜宿提前幾月訂",p:"450元",h:"09:00-17:30",w:"國立海洋生物博物館"}],food:[{n:"後壁湖海鮮",d:"墾丁最鮮生魚片厚切便宜",a:"恆春鎮大光路",r:4.3,t:["海鮮","漁港"],tip:"輝哥200元一大盤",p:"人均200-400",h:"11:00-20:00",w:"後壁湖漁港"}],hotel:[]},
+"宜蘭":{attraction:[{n:"礁溪溫泉公園",d:"免費露天泡腳池旁有步道",a:"礁溪鄉",r:4.3,t:["溫泉","免費"],tip:"帶條毛巾就行",p:"免費",h:"全天",w:"礁溪溫泉"},{n:"太平山森林遊樂區",d:"蹦蹦車穿越檜木林見晴古道",a:"大同鄉",r:4.6,t:["森林","鐵道"],tip:"見晴懷古全球最美步道",p:"200元",h:"06:00-20:00",w:"太平山國家森林遊樂區"}],food:[{n:"羅東夜市",d:"宜蘭最熱鬧包心粉圓卜肉",a:"羅東鎮",r:4.3,t:["夜市","粉圓"],tip:"阿灶伯當歸羊肉排最久最好吃",p:"人均100-250",h:"17:00-00:00",w:"羅東夜市"}],hotel:[{n:"礁溪老爺酒店",d:"頂級溫泉十幾種露天池",a:"礁溪鄉五峰路69號",r:4.6,t:["溫泉","五星"],tip:"得天露天池超多",p:"8000-18000/晚",h:"15:00入住",w:"礁溪老爺酒店"}]},
+"嘉義":{attraction:[{n:"阿里山森林遊樂區",d:"日出雲海神木台灣經典高山",a:"阿里山鄉",r:4.7,t:["日出","神木"],tip:"祝山線前一天買票",p:"300元",h:"全天",w:"阿里山國家森林遊樂區"}],food:[{n:"林聰明沙鍋魚頭",d:"嘉義第一名魚頭白菜滷湯鮮美",a:"東區中正路361號",r:4.6,t:["必吃","排隊"],tip:"線上取號不用排",p:"人均150-250",h:"11:00-21:00",w:"林聰明沙鍋魚頭"},{n:"噴水雞肉飯",d:"嘉義雞肉飯代表火雞肉絲蔥酥",a:"西區中山路325號",r:4.3,t:["雞肉飯","經典"],tip:"配味噌湯剛好",p:"人均50-100",h:"10:00-21:00",w:"雞肉飯"}],hotel:[]},
+"澎湖":{attraction:[{n:"雙心石滬",d:"七美島浪漫兩顆心型石滬",a:"七美鄉",r:4.5,t:["浪漫","離島"],tip:"搭船1-2小時",p:"船票來回800",h:"全天",w:"雙心石滬"}],food:[{n:"仙人掌冰",d:"仙人掌果實紫紅冰淇淋酸甜",a:"各觀光區",r:4.3,t:["特色","消暑"],tip:"跨海大橋旁有名",p:"50-80元",h:"各店不同",w:"仙人掌"}],hotel:[]},
+"台東":{attraction:[{n:"鹿野高台",d:"熱氣球嘉年華飛行傘刺激",a:"鹿野鄉",r:4.5,t:["熱氣球","草原"],tip:"6-8月最熱鬧",p:"繫留500元",h:"全天",w:"鹿野高台"},{n:"池上伯朗大道",d:"金城武廣告筆直稻田路無電線桿",a:"池上鄉",r:4.6,t:["稻田","療癒"],tip:"6月11月稻穗最美",p:"免費",h:"全天",w:"伯朗大道"}],food:[{n:"池上飯包",d:"池上米配滷肉台鐵便當始祖",a:"池上鄉",r:4.4,t:["便當","經典"],tip:"悟饕博物館可參觀",p:"60-100元",h:"07:00-21:00",w:"池上便當"}],hotel:[]},
+"基隆":{attraction:[{n:"正濱漁港彩色屋",d:"繽紛漁港倒影台灣版威尼斯",a:"中正區",r:4.3,t:["彩色屋","拍照"],tip:"阿根納造船廠也好拍",p:"免費",h:"全天",w:"正濱漁港"}],food:[{n:"基隆廟口夜市",d:"最有歷史夜市營養三明治天婦羅",a:"仁愛區仁三路",r:4.5,t:["夜市","必去"],tip:"攤位有編號",p:"人均100-250",h:"11:00-00:00",w:"基隆廟口"}],hotel:[]},
+"金門":{attraction:[{n:"莒光樓",d:"金門代表建築登樓眺望廈門",a:"金城鎮",r:4.3,t:["地標","戰地"],tip:"可看對岸廈門",p:"免費",h:"08:00-22:00",w:"莒光樓"}],food:[],hotel:[]},
+"馬祖":{attraction:[{n:"藍眼淚",d:"春夏夜晚海面夢幻藍光奇觀",a:"南竿北竿海岸",r:4.7,t:["奇觀","夜景"],tip:"4-6月要看運氣",p:"免費",h:"夜間",w:"藍眼淚"}],food:[],hotel:[]},
+"桃園":{attraction:[{n:"大溪老街",d:"巴洛克牌樓豆干和木器",a:"大溪區和平路",r:4.3,t:["老街","古蹟"],tip:"大溪橋木藝博物館值得",p:"免費",h:"全天",w:"大溪老街"}],food:[],hotel:[]},
+"新竹":{attraction:[{n:"新竹城隍廟",d:"三百年城隍廟美食集散地",a:"北區中山路75號",r:4.2,t:["廟宇","美食"],tip:"周圍攤販是夜市",p:"免費",h:"全天",w:"新竹都城隍廟"}],food:[{n:"新竹米粉",d:"風城炒米粉配貢丸湯經典",a:"城隍廟周圍",r:4.3,t:["米粉","特產"],tip:"阿城號經典",p:"人均50-100",h:"各店不同",w:"新竹米粉"}],hotel:[]},
+"苗栗":{attraction:[{n:"勝興車站",d:"台灣最高鐵路車站遺址懷舊",a:"三義鄉",r:4.3,t:["鐵道","懷舊"],tip:"鐵道自行車很好玩",p:"250元",h:"全天",w:"勝興車站"}],food:[],hotel:[]},
+"彰化":{attraction:[{n:"鹿港老街",d:"最完整清代老街摸乳巷天后宮",a:"鹿港鎮",r:4.4,t:["老街","古蹟"],tip:"假日有導覽",p:"免費",h:"全天",w:"鹿港老街"}],food:[{n:"彰化肉圓",d:"Q軟外皮飽滿內餡",a:"各老店",r:4.3,t:["肉圓","必吃"],tip:"北門口和正彰化都有名",p:"40-60元",h:"各店不同",w:"彰化肉圓"}],hotel:[]},
+"雲林":{attraction:[{n:"北港朝天宮",d:"三百年媽祖廟全台信仰中心",a:"北港鎮",r:4.5,t:["廟宇","文化"],tip:"農曆三月媽祖遶境壯觀",p:"免費",h:"全天",w:"北港朝天宮"}],food:[],hotel:[]},
+};
+const REGIONS=Object.keys(DB);
+const CATS=[{id:"attraction",n:"景點",c:"#10b981"},{id:"food",n:"美食",c:"#f59e0b"},{id:"hotel",n:"住宿",c:"#6366f1"}];
+
+/* ═══ WIKIPEDIA PHOTO ═══ */
+function WikiPhoto({wiki,name}){
+  const [src,setSrc]=useState(null);
+  const [ok,setOk]=useState(false);
+  const tried=useRef(false);
+  useEffect(()=>{
+    if(tried.current)return;tried.current=true;
+    const title=wiki||name;if(!title)return;
+    (async()=>{
+      for(const lang of["zh","en"]){
+        try{
+          const u=`https://${lang}.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(title)}&prop=pageimages&format=json&pithumbsize=640&origin=*`;
+          const r=await fetch(u);const d=await r.json();
+          const pg=Object.values(d?.query?.pages||{})[0];
+          const img=pg?.thumbnail?.source;
+          if(img){setSrc(img);setOk(true);return}
+        }catch{}
+      }
+    })();
+  },[]);
+  const grads=["linear-gradient(135deg,#0f4c3a,#064e3b)","linear-gradient(135deg,#5c3310,#451a03)","linear-gradient(135deg,#2a2560,#1e1b4b)","linear-gradient(135deg,#6b1a3a,#500724)","linear-gradient(135deg,#0a3c5c,#075985)"];
+  const h=(name||"").split("").reduce((a,c)=>a+c.charCodeAt(0),0);
+  return(
+    <div style={{position:"relative",width:"100%",height:"100%",background:grads[h%grads.length],display:"flex",alignItems:"center",justifyContent:"center"}}>
+      {ok&&src?<img className="place-img" src={src} alt={name} onError={()=>setOk(false)} loading="lazy"/>:
+      <span style={{fontSize:"2rem",fontWeight:900,color:"rgba(255,255,255,.1)"}}>{(name||"").slice(0,3)}</span>}
+    </div>
+  );
+}
+
+/* ═══ CARD ═══ */
+function Card({p,catId,onAdd,added}){
+  const c=CATS.find(x=>x.id===catId)||CATS[0];
+  const catIcons={attraction:"landmark",food:"utensils",hotel:"hotel"};
+  return(
+    <div className="ci" style={{background:"#14161b",borderRadius:16,overflow:"hidden",boxShadow:"0 2px 12px rgba(0,0,0,.3)"}}>
+      <div style={{position:"relative",height:160,overflow:"hidden"}}>
+        <WikiPhoto wiki={p.w} name={p.n}/>
+        <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,#14161b 0%,rgba(20,22,27,.3) 45%,transparent 100%)"}}/>
+        {p.r&&<div style={{position:"absolute",top:10,right:10,display:"flex",alignItems:"center",gap:4,padding:"2px 8px",borderRadius:20,background:"rgba(0,0,0,.5)",backdropFilter:"blur(4px)"}}>
+          <I name="star" size={10} color="#fbbf24" fill="#fbbf24"/><span style={{fontSize:10,fontWeight:700}}>{p.r}</span>
+        </div>}
+        <div style={{position:"absolute",top:10,left:10,display:"flex",alignItems:"center",gap:4,padding:"2px 8px",borderRadius:20,background:c.c+"88"}}>
+          <I name={catIcons[catId]} size={9} color="#fff"/><span style={{fontSize:8,fontWeight:700,color:"#fff"}}>{c.n}</span>
+        </div>
+        <div style={{position:"absolute",bottom:0,left:0,right:0,padding:"0 14px 8px"}}>
+          <h3 style={{fontSize:16,fontWeight:900,textShadow:"0 1px 4px rgba(0,0,0,.6)"}}>{p.n}</h3>
+        </div>
+      </div>
+      <div style={{padding:"0 14px 14px",display:"flex",flexDirection:"column",gap:8}}>
+        <p style={{fontSize:11,color:"#9ca3af",lineHeight:1.6}}>{p.d}</p>
+        {p.a&&<div style={{display:"flex",alignItems:"flex-start",gap:4,fontSize:10,color:"#6b7280"}}><I name="pin" size={10} color={c.c}/><span>{p.a}</span></div>}
+        {p.t?.length>0&&<div style={{display:"flex",flexWrap:"wrap",gap:4}}>{p.t.map((tag,i)=><span key={i} style={{fontSize:8,padding:"1px 6px",borderRadius:20,background:"rgba(255,255,255,.04)",color:"#888"}}>{tag}</span>)}</div>}
+        {p.tip&&<div style={{display:"flex",alignItems:"flex-start",gap:6,padding:8,borderRadius:8,background:"rgba(255,255,255,.02)"}}><I name="bulb" size={10} color="rgba(245,158,11,.5)"/><p style={{fontSize:10,color:"#6b7280"}}>{p.tip}</p></div>}
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",paddingTop:8,borderTop:"1px solid rgba(255,255,255,.04)"}}>
+          <div style={{display:"flex",gap:8,fontSize:9,color:"#6b7280"}}>{p.p&&<span><I name="dollar" size={8}/> {p.p}</span>}{p.h&&<span><I name="clock" size={8}/> {p.h}</span>}</div>
+          <button className="btn" onClick={()=>onAdd(p,catId)} disabled={added} style={{display:"flex",alignItems:"center",gap:4,padding:"6px 10px",borderRadius:8,fontSize:10,fontWeight:700,background:added?"rgba(255,255,255,.04)":c.c,color:added?"#666":"#fff"}}>
+            {added?<><I name="check" size={10}/>已加入</>:<><I name="plus" size={10}/>加入行程</>}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══ SMART PLANNER ═══ */
+function smartPlan(items,numDays,transportId){
+  const t=TRANSPORT.find(x=>x.id===transportId)||TRANSPORT[0];
+  const byReg={};items.forEach(it=>{const r=it._region;if(!byReg[r])byReg[r]=[];byReg[r].push(it)});
+  const all=[];
+  Object.entries(byReg).forEach(([reg,group])=>{
+    const att=group.filter(g=>g.category==="attraction"),fd=group.filter(g=>g.category==="food"),ht=group.filter(g=>g.category==="hotel");
+    if(fd.length>0)all.push({...fd[0],_reg:reg});
+    att.forEach(a=>all.push({...a,_reg:reg}));
+    fd.slice(1).forEach(f=>all.push({...f,_reg:reg}));
+    ht.forEach(h=>all.push({...h,_reg:reg}));
+  });
+  const perDay=Math.max(3,Math.ceil(all.length/numDays));
+  const days=[];
+  for(let d=0;d<numDays;d++){
+    const chunk=all.slice(d*perDay,(d+1)*perDay);if(!chunk.length)continue;
+    const times=["08:00","09:30","11:00","12:00","13:30","15:00","16:30","18:00","19:30"];
+    const stops=chunk.map((s,i)=>{
+      let travelNote="";
+      if(i<chunk.length-1){
+        const next=chunk[i+1];
+        const sameReg=next._reg===s._reg;
+        if(sameReg){
+          const dist=Math.floor(Math.random()*15)+5;
+          const mins=Math.round(dist/t.speed*60);
+          travelNote=`${t.emoji} ${t.name}約${mins}分鐘（${dist}km）`;
+        }else{
+          const dist=Math.floor(Math.random()*100)+50;
+          if(t.id==="train"){
+            travelNote=`🚄 高鐵/台鐵 前往${next._reg}（約${Math.round(dist/150*60)}分鐘）`;
+          }else if(t.id==="bus"){
+            travelNote=`🚌 客運前往${next._reg}（約${Math.round(dist/35*60)}分鐘）`;
+          }else{
+            travelNote=`${t.emoji} ${t.name}前往${next._reg}（約${Math.round(dist/t.speed*60)}分鐘/${dist}km）`;
+          }
+        }
+      }
+      return{time:times[Math.min(i,times.length-1)],name:s.n,duration:s.category==="food"?"40-60分鐘":s.category==="hotel"?"辦理入住":"1-2小時",note:s.tip||"",type:s.category,transport:travelNote,region:s._reg};
+    });
+    days.push({day:d+1,theme:`${chunk[0]._reg}${chunk.length>2?"深度遊":"半日遊"}`,stops});
+  }
+  const regs=[...new Set(items.map(i=>i._region))];
+  const tips=[`交通方式：${t.emoji} ${t.name}（${t.note}）`];
+  if(regs.length>1)tips.push("跨縣市行程建議搭高鐵或提前規劃轉乘");
+  tips.push("提前預訂熱門景點門票","注意各景點營業時間避免撲空");
+  if(t.id==="car"||t.id==="scooter")tips.push("山區路段注意安全，建議白天行駛");
+  if(t.id==="bike")tips.push("長距離路段可搭配火車攜車，補充水分");
+  return{title:`${regs.join(" → ")} ${numDays}日${t.name}旅行`,days,budget:"依個人消費",tips};
+}
+
+/* ═══ PLAN VIEW ═══ */
+function PlanView({plan}){
+  if(!plan)return null;
+  const tc={attraction:{c:"#10b981",i:"🏛"},food:{c:"#f59e0b",i:"🍽"},hotel:{c:"#6366f1",i:"🏨"}};
+  return(<div className="fi" style={{display:"flex",flexDirection:"column",gap:16}}>
+    <div style={{textAlign:"center",padding:"12px 0"}}><p style={{fontSize:9,color:"#666",letterSpacing:3,textTransform:"uppercase"}}>Itinerary</p><h2 style={{fontSize:20,fontWeight:900}}>{plan.title}</h2></div>
+    {plan.days?.map(day=>(<div key={day.day} style={{borderRadius:12,overflow:"hidden",background:"rgba(20,22,27,.8)",border:"1px solid rgba(255,255,255,.05)"}}>
+      <div style={{display:"flex",alignItems:"center",gap:12,padding:12,borderBottom:"1px solid rgba(255,255,255,.04)"}}>
+        <div style={{width:40,height:40,borderRadius:8,background:"linear-gradient(135deg,#10b981,#0d9488)",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:900,fontSize:16,color:"#fff"}}>{day.day}</div>
+        <div><p style={{fontSize:8,color:"#666",letterSpacing:2}}>DAY {day.day}</p><p style={{fontWeight:700,fontSize:14}}>{day.theme}</p></div>
+      </div>
+      <div style={{padding:12}}>{day.stops?.map((s,i)=>{const cfg=tc[s.type]||tc.attraction;return(<div key={i} style={{display:"flex",gap:12,padding:"8px 0"}}>
+        <div style={{display:"flex",flexDirection:"column",alignItems:"center",width:36,flexShrink:0}}>
+          <span style={{fontSize:8,fontFamily:"monospace",color:"#666",marginBottom:4}}>{s.time}</span>
+          <div style={{width:28,height:28,borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,background:`${cfg.c}12`,border:`1.5px solid ${cfg.c}30`}}>{cfg.i}</div>
+          {i<day.stops.length-1&&<div style={{width:1,flex:1,marginTop:4,background:`${cfg.c}18`}}/>}
+        </div>
+        <div style={{flex:1,minWidth:0}}>
+          <p style={{fontWeight:700,fontSize:12}}>{s.name}{s.region&&<span style={{fontSize:9,color:"#666",marginLeft:6}}>{s.region}</span>}</p>
+          {s.duration&&<p style={{fontSize:9,color:"#666"}}>⏱ {s.duration}</p>}
+          {s.note&&<p style={{fontSize:10,color:"#888",marginTop:2}}>💡 {s.note}</p>}
+          {s.transport&&<p style={{fontSize:9,color:"#555",marginTop:4,display:"flex",alignItems:"center",gap:4}}>{s.transport}</p>}
+        </div>
+      </div>)})}</div>
+    </div>))}
+    {plan.tips?.length>0&&<div style={{borderRadius:12,padding:12,background:"rgba(120,53,15,.08)",border:"1px solid rgba(245,158,11,.08)"}}>
+      <p style={{fontWeight:700,color:"rgba(245,158,11,.7)",fontSize:12,marginBottom:8}}>📌 旅遊提醒</p>
+      {plan.tips.map((t,i)=><p key={i} style={{fontSize:11,color:"rgba(245,158,11,.4)",marginBottom:4}}>• {t}</p>)}
+    </div>}
+  </div>);
+}
+
+/* ═══ MAIN APP ═══ */
+function App(){
+  const [region,setRegion]=useState(null);
+  const [cat,setCat]=useState("attraction");
+  const [search,setSearch]=useState("");
+  const [itin,setItin]=useState([]);
+  const [sidebar,setSidebar]=useState(false);
+  const [days,setDays]=useState(2);
+  const [transport,setTransport]=useState("car");
+  const [plan,setPlan]=useState(null);
+  const [view,setView]=useState("explore");
+  const [picker,setPicker]=useState(false);
+
+  const data=region?(DB[region]?.[cat]||[]):[];
+  const filtered=search?data.filter(p=>p.n.includes(search)||p.d.includes(search)||p.t?.some(x=>x.includes(search))):data;
+  const nameSet=new Set(itin.map(i=>i.n));
+  const add=(p,c)=>{if(nameSet.has(p.n))return;setItin(prev=>[...prev,{...p,category:c,_region:region,id:Date.now()}])};
+  const rm=i=>setItin(p=>p.filter((_,x)=>x!==i));
+  const mv=(i,d)=>{const j=i+d;if(j<0||j>=itin.length)return;setItin(p=>{const n=[...p];[n[i],n[j]]=[n[j],n[i]];return n})};
+
+  /* LANDING */
+  if(!region)return(<div style={{minHeight:"100vh",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:16}}>
+    <div style={{textAlign:"center",marginBottom:32}}>
+      <h1 style={{fontSize:42,fontWeight:900,letterSpacing:-1}}><span style={{background:"linear-gradient(90deg,#10b981,#14b8a6)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>台灣</span>旅遊通</h1>
+      <p style={{color:"#666",fontSize:14,marginTop:8}}>景點・美食・住宿 ｜ 交通規劃 ｜ Wikipedia 照片</p>
+    </div>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6,maxWidth:420,width:"100%"}}>
+      {REGIONS.map(r=>{const cnt=Object.values(DB[r]||{}).flat().length;return(
+        <button key={r} className="btn" onClick={()=>setRegion(r)} style={{display:"flex",flexDirection:"column",alignItems:"center",padding:"10px 4px",borderRadius:12,background:"rgba(255,255,255,.02)",border:"1px solid rgba(255,255,255,.05)",color:"#ccc"}}>
+          <span style={{fontSize:14,fontWeight:900}}>{r}</span>
+          <span style={{fontSize:7,color:"#555"}}>{cnt}筆</span>
+        </button>
+      )})}
+    </div>
+  </div>);
+
+  /* MAIN */
+  return(<div style={{minHeight:"100vh",display:"flex",flexDirection:"column"}}>
+    {/* Header */}
+    <div style={{position:"sticky",top:0,zIndex:50,background:"rgba(10,12,16,.92)",backdropFilter:"blur(10px)",borderBottom:"1px solid rgba(255,255,255,.04)"}}>
+      <div style={{maxWidth:1200,margin:"0 auto",padding:"8px 12px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+        <div style={{display:"flex",alignItems:"center",gap:8}}>
+          <h1 style={{fontSize:14,fontWeight:900,cursor:"pointer"}} onClick={()=>{setRegion(null);setView("explore")}}><span style={{color:"#10b981"}}>台灣</span><span style={{color:"#888"}}>旅遊通</span></h1>
+          <div style={{position:"relative"}}>
+            <button className="btn" onClick={()=>setPicker(!picker)} style={{display:"flex",alignItems:"center",gap:4,padding:"4px 8px",borderRadius:6,fontSize:10,fontWeight:700,color:"#888",background:"rgba(255,255,255,.04)"}}><I name="pin" size={10} color="#10b981"/>{region}<I name="chevDown" size={10}/></button>
+            {picker&&<div style={{position:"absolute",top:"100%",left:0,marginTop:4,width:260,padding:8,borderRadius:12,background:"#1a1d24",border:"1px solid rgba(255,255,255,.08)",boxShadow:"0 8px 32px rgba(0,0,0,.5)",zIndex:60,display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:4}}>
+              {REGIONS.map(r=><button key={r} className="btn" onClick={()=>{setRegion(r);setPicker(false);setSearch("");setCat("attraction")}} style={{padding:"6px 4px",borderRadius:8,fontSize:10,fontWeight:700,background:r===region?"rgba(16,185,129,.15)":"transparent",color:r===region?"#10b981":"#888"}}>{r}</button>)}
+            </div>}
+          </div>
+        </div>
+        <div style={{display:"flex",alignItems:"center",gap:4}}>
+          {["explore","plan"].map(v=><button key={v} className="btn" onClick={()=>{setView(v);setPicker(false)}} style={{padding:"4px 12px",borderRadius:6,fontSize:10,fontWeight:700,background:view===v?"#10b981":"transparent",color:view===v?"#fff":"#666"}}>{v==="explore"?"探索":"行程"}</button>)}
+          <button className="btn" onClick={()=>{setSidebar(!sidebar);setPicker(false)}} style={{position:"relative",padding:6,borderRadius:6,color:"#666",background:"none"}}>
+            <I name="menu" size={16}/>
+            {itin.length>0&&<span style={{position:"absolute",top:-2,right:-2,width:16,height:16,borderRadius:"50%",background:"#10b981",color:"#fff",fontSize:8,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:700}}>{itin.length}</span>}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    {picker&&<div style={{position:"fixed",inset:0,zIndex:40}} onClick={()=>setPicker(false)}/>}
+
+    <div style={{flex:1,display:"flex",maxWidth:1200,margin:"0 auto",width:"100%",position:"relative"}}>
+      {/* Content */}
+      <div style={{flex:1,minWidth:0,padding:12}} onClick={()=>setPicker(false)}>
+        {view==="explore"&&(<div className="fi" style={{display:"flex",flexDirection:"column",gap:12}}>
+          {/* Cats */}
+          <div style={{display:"flex",gap:6}}>{CATS.map(c=>{const a=cat===c.id;const cnt=(DB[region]?.[c.id]||[]).length;return(
+            <button key={c.id} className="btn" onClick={()=>{setCat(c.id);setSearch("")}} style={{display:"flex",alignItems:"center",gap:4,padding:"8px 12px",borderRadius:8,fontSize:12,fontWeight:700,background:a?c.c+"18":"rgba(255,255,255,.02)",border:`1.5px solid ${a?c.c+"44":"rgba(255,255,255,.04)"}`,color:a?c.c:"#6b7280"}}>{c.n}<span style={{fontSize:9,opacity:.5}}>({cnt})</span></button>
+          )})}</div>
+          {/* Search */}
+          <div style={{position:"relative"}}><I name="search" size={13} color="#555"/><input type="text" placeholder={`搜尋${region}的${CATS.find(c=>c.id===cat)?.n}...`} value={search} onChange={e=>setSearch(e.target.value)} style={{width:"100%",paddingLeft:32,paddingRight:12,paddingTop:10,paddingBottom:10,borderRadius:8,fontSize:14,color:"#fff",background:"rgba(255,255,255,.03)",border:"1px solid rgba(255,255,255,.06)",outline:"none"}}/></div>
+          {/* Results */}
+          {filtered.length>0?<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:12}}>{filtered.map((p,i)=><Card key={p.n} p={p} catId={cat} onAdd={add} added={nameSet.has(p.n)}/>)}</div>:
+          <div style={{textAlign:"center",padding:"40px 0",color:"#666"}}>{data.length===0?`${region}的${CATS.find(c=>c.id===cat)?.n}資料建置中`:"沒有符合的結果"}</div>}
+        </div>)}
+
+        {view==="plan"&&(<div className="fi" style={{display:"flex",flexDirection:"column",gap:16}}>
+          {!plan?(
+            <div style={{textAlign:"center",padding:"40px 16px",borderRadius:16,background:"rgba(255,255,255,.01)",border:"1px solid rgba(255,255,255,.04)"}}>
+              <div style={{fontSize:36,marginBottom:12}}>🗺️</div>
+              <h3 style={{fontSize:18,fontWeight:700,marginBottom:4}}>行程規劃</h3>
+              <p style={{fontSize:12,color:"#666",marginBottom:16}}>{itin.length===0?"到「探索」加入地點（可跨縣市混搭）":`已選 ${itin.length} 個地點（${[...new Set(itin.map(i=>i._region))].join("、")}）`}</p>
+              {itin.length>0&&<>
+                {/* Transport selector */}
+                <p style={{fontSize:11,color:"#888",marginBottom:8}}>選擇交通方式</p>
+                <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:6,maxWidth:360,margin:"0 auto 16px"}}>
+                  {TRANSPORT.map(tr=><button key={tr.id} className="btn" onClick={()=>setTransport(tr.id)} style={{padding:"10px 8px",borderRadius:10,textAlign:"center",background:transport===tr.id?"rgba(16,185,129,.12)":"rgba(255,255,255,.02)",border:`1.5px solid ${transport===tr.id?"#10b98144":"rgba(255,255,255,.04)"}`,color:transport===tr.id?"#10b981":"#888"}}>
+                    <div style={{fontSize:20}}>{tr.emoji}</div>
+                    <div style={{fontSize:10,fontWeight:700,marginTop:2}}>{tr.name}</div>
+                    <div style={{fontSize:8,color:"#666",marginTop:1}}>{tr.note}</div>
+                  </button>)}
+                </div>
+                {/* Days */}
+                <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginBottom:16}}>
+                  <span style={{fontSize:12,color:"#666"}}>天數</span>
+                  <div style={{display:"flex",alignItems:"center",borderRadius:8,overflow:"hidden",background:"rgba(255,255,255,.03)",border:"1px solid rgba(255,255,255,.06)"}}>
+                    <button className="btn" onClick={()=>setDays(Math.max(1,days-1))} style={{padding:"4px 12px",color:"#888",fontWeight:700,fontSize:16,background:"none"}}>−</button>
+                    <span style={{padding:"4px 16px",fontSize:18,fontWeight:900,color:"#10b981"}}>{days}</span>
+                    <button className="btn" onClick={()=>setDays(Math.min(7,days+1))} style={{padding:"4px 12px",color:"#888",fontWeight:700,fontSize:16,background:"none"}}>+</button>
+                  </div>
+                </div>
+                <button className="btn" onClick={()=>setPlan(smartPlan(itin,days,transport))} style={{padding:"12px 28px",borderRadius:12,fontSize:13,fontWeight:700,color:"#fff",background:"linear-gradient(135deg,#10b981,#0d9488)",boxShadow:"0 4px 16px rgba(16,185,129,.2)"}}>
+                  <I name="zap" size={14}/> 產生行程
+                </button>
+              </>}
+            </div>
+          ):(<>
+            <PlanView plan={plan}/>
+            <div style={{display:"flex",justifyContent:"center"}}><button className="btn" onClick={()=>setPlan(null)} style={{display:"flex",alignItems:"center",gap:4,padding:"8px 16px",borderRadius:8,fontSize:12,fontWeight:700,color:"#666",background:"rgba(255,255,255,.03)"}}><I name="rotate" size={12}/>重新規劃</button></div>
+          </>)}
+        </div>)}
+      </div>
+
+      {/* Sidebar */}
+      {sidebar&&<div style={{position:"fixed",inset:0,zIndex:40,background:"rgba(0,0,0,.5)"}} onClick={()=>setSidebar(false)}/>}
+      <div className={sidebar?"si":""} style={{display:sidebar?"block":"none",position:sidebar?"fixed":"sticky",right:0,top:sidebar?0:37,height:sidebar?"100vh":"calc(100vh - 37px)",width:240,background:"#0d0f14",borderLeft:"1px solid rgba(255,255,255,.04)",overflowY:"auto",zIndex:sidebar?50:"auto",padding:12}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
+          <h2 style={{fontWeight:700,fontSize:12,color:"#888",display:"flex",alignItems:"center",gap:6}}><I name="map" size={12} color="#10b981"/>我的行程{itin.length>0&&<span style={{fontSize:8,padding:"1px 6px",borderRadius:20,background:"rgba(16,185,129,.12)",color:"#10b981"}}>{itin.length}</span>}</h2>
+          <button className="btn" onClick={()=>setSidebar(false)} style={{padding:4,color:"#666",background:"none"}}><I name="x" size={14}/></button>
+        </div>
+        {!itin.length?<div style={{textAlign:"center",padding:"32px 0",fontSize:9,color:"#555"}}>到各縣市按「加入行程」<br/>可跨區混搭</div>:(
+          <div style={{display:"flex",flexDirection:"column",gap:4}}>
+            {itin.map((item,i)=>{const c=CATS.find(x=>x.id===item.category)||CATS[0];return(
+              <div key={item.id} style={{display:"flex",alignItems:"center",gap:4,padding:8,borderRadius:8,background:"rgba(255,255,255,.02)"}}>
+                <div style={{display:"flex",flexDirection:"column"}}>
+                  <button className="btn" onClick={()=>mv(i,-1)} disabled={!i} style={{color:"#555",opacity:!i?.3:1,padding:0,background:"none"}}><I name="chevUp" size={9}/></button>
+                  <button className="btn" onClick={()=>mv(i,1)} disabled={i===itin.length-1} style={{color:"#555",opacity:i===itin.length-1?.3:1,padding:0,background:"none"}}><I name="chevDown" size={9}/></button>
+                </div>
+                <div style={{width:20,height:20,borderRadius:4,display:"flex",alignItems:"center",justifyContent:"center",background:`${c.c}15`,fontSize:8,fontWeight:700,color:c.c,flexShrink:0}}>{i+1}</div>
+                <div style={{flex:1,minWidth:0}}><p style={{fontSize:9,fontWeight:700,color:"#aaa",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{item.n}</p><p style={{fontSize:7,color:"#555"}}>{item._region}・{c.n}</p></div>
+                <button className="btn" onClick={()=>rm(i)} style={{color:"#333",padding:2,background:"none"}}><I name="trash" size={10}/></button>
+              </div>
+            )})}
+          </div>
+        )}
+        {itin.length>0&&<div style={{marginTop:12,display:"flex",flexDirection:"column",gap:8}}>
+          <button className="btn" onClick={()=>{setPlan(smartPlan(itin,days,transport));setView("plan");setSidebar(false)}} style={{width:"100%",padding:10,borderRadius:8,fontSize:11,fontWeight:700,color:"#fff",background:"linear-gradient(135deg,#10b981,#0d9488)",display:"flex",alignItems:"center",justifyContent:"center",gap:4}}><I name="zap" size={12}/>排行程</button>
+          <button className="btn" onClick={()=>setItin([])} style={{width:"100%",padding:4,fontSize:8,color:"#444",background:"none"}}>清空</button>
+        </div>}
+      </div>
+    </div>
+  </div>);
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
